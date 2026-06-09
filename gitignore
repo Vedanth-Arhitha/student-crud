@@ -1,0 +1,17 @@
+# Dependencies — never commit these (npm install recreates them)
+node_modules/
+
+# Environment variables — NEVER commit (contains passwords!)
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*

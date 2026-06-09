@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student CRUD</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:       #0d1117;
+      --surface:  #161b22;
+      --surface2: #1c2128;
+      --border:   #30363d;
+      --accent:   #58a6ff;
+      --accent2:  #3fb950;
+      --danger:   #f85149;
+      --warning:  #d29922;
+      --text:     #e6edf3;
+      --muted:    #8b949e;
+      --radius:   8px;
+      --fh:       'Space Grotesk', sans-serif;
+      --fb:       'Inter', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--fb); font-size: 14px; }
+
+    /* ---- HEADER ---- */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    header h1 { font-family: var(--fh); font-size: 1.2rem; }
+    .pill {
+      background: rgba(88,166,255,0.1);
+      border: 1px solid rgba(88,166,255,0.3);
+      color: var(--accent);
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    /* ---- TABS ---- */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      display: flex; gap: 0;
+    }
+    nav button {
+      background: none; border: none;
+      color: var(--muted);
+      font-family: var(--fb); font-size: 0.88rem; font-weight: 500;
+      padding: 12px 20px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    nav button:hover { color: var(--text); }
+    nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ---- LAYOUT ---- */
+    main { max-width: 1000px; margin: 0 auto; padding: 28px 32px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ---- SECTION HEADER ---- */
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .section-head h2 { font-family: var(--fh); font-size: 1rem; }
+
+    /* ---- CARD ---- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+    .card-body { padding: 20px; }
+
+    /* ---- FORM ---- */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    label { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    input, select {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text);
+      font-family: var(--fb); font-size: 0.88rem;
+      padding: 8px 12px; outline: none; width: 100%;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    select option { background: var(--surface); }
+
+    /* ---- BUTTONS ---- */
+    .btn {
+      border: none; border-radius: 6px; cursor: pointer;
+      font-family: var(--fb); font-size: 0.82rem; font-weight: 600;
+      padding: 8px 16px; transition: filter 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:hover  { filter: brightness(1.15); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: var(--accent);   color: #0d1117; }
+    .btn-success { background: var(--accent2);  color: #0d1117; }
+    .btn-danger  { background: var(--danger);   color: #fff; padding: 5px 10px; font-size: 0.76rem; }
+    .btn-warning { background: var(--warning);  color: #0d1117; padding: 5px 10px; font-size: 0.76rem; }
+    .btn-ghost   { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+    /* ---- TABLE ---- */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    thead th {
+      padding: 10px 16px; text-align: left;
+      color: var(--muted); font-size: 0.72rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+    tbody tr:hover { background: rgba(88,166,255,0.04); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody td { padding: 11px 16px; }
+    .actions { display: flex; gap: 6px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px; border-radius: 4px;
+      font-size: 0.72rem; font-weight: 600;
+    }
+    .badge-blue  { background: rgba(88,166,255,0.12); color: var(--accent); }
+    .badge-green { background: rgba(63,185,80,0.12);  color: var(--accent2); }
+    .badge-grey  { background: rgba(139,148,158,0.15); color: var(--muted); }
+    .empty { text-align: center; padding: 40px; color: var(--muted); }
+
+    /* ---- MODAL ---- */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+      z-index: 100; align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 28px; width: 440px; max-width: 95vw;
+    }
+    .modal h3 { font-family: var(--fh); font-size: 1rem; margin-bottom: 20px; }
+    .modal .form-grid { grid-template-columns: 1fr; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+    /* ---- TOAST ---- */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 18px;
+      font-size: 0.85rem; min-width: 220px;
+      opacity: 0; transform: translateY(8px);
+      transition: all 0.25s; pointer-events: none; z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.ok  { border-left: 3px solid var(--accent2); }
+    #toast.err { border-left: 3px solid var(--danger); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Student Records</h1>
+  <span class="pill">CRUD</span>
+  <span class="pill" style="margin-left:auto; color:var(--accent2); border-color:rgba(63,185,80,0.3); background:rgba(63,185,80,0.1)" id="db-status">● Connecting…</span>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('students')">Students</button>
+  <button onclick="switchTab('courses')">Courses</button>
+  <button onclick="switchTab('enrollments')">Enrollments</button>
+</nav>
+
+<main>
+
+  <!-- ===== STUDENTS TAB ===== -->
+  <div id="tab-students" class="tab-panel active">
+    <div class="card">
+      <div class="card-head">Add New Student</div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field"><label>Full Name</label><input id="s-name"  placeholder="Aarav Sharma" /></div>
+          <div class="field"><label>Email</label>    <input id="s-email" placeholder="aarav@example.com" type="email" /></div>
+          <div class="field"><label>Age</label>      <input id="s-age"   placeholder="21" type="number" min="1" /></div>
+          <button class="btn btn-success" onclick="createStudent()">+ Add Student</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">All Students</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Age</th><th>Joined</th><th>Actions</th></tr></thead>
+          <tbody id="students-tbody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== COURSES TAB ===== -->
+  <div id="tab-courses" class="tab-panel">
+    <div class="card">
+      <div class="card-head">Add New Course</div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field"><label>Title</label>      <input id="c-title"   placeholder="Machine Learning Basics" /></div>
+          <div class="field"><label>Description</label><input id="c-desc"    placeholder="Short description" /></div>
+          <div class="field"><label>Credits</label>    <input id="c-credits" placeholder="3" type="number" min="1" max="10" /></div>
+          <button class="btn btn-success" onclick="createCourse()">+ Add Course</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">All Courses</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Title</th><th>Description</th><th>Credits</th><th>Actions</th></tr></thead>
+          <tbody id="courses-tbody"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ENROLLMENTS TAB ===== -->
+  <div id="tab-enrollments" class="tab-panel">
+    <div class="card">
+      <div class="card-head">Enroll a Student</div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field"><label>Student</label><select id="e-student"><option value="">Select…</option></select></div>
+          <div class="field"><label>Course</label> <select id="e-course"> <option value="">Select…</option></select></div>
+          <div class="field"><label>Grade</label>  <input id="e-grade" placeholder="A, B+, etc." maxlength="2" /></div>
+          <button class="btn btn-success" onclick="createEnrollment()">+ Enroll</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">All Enrollments</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>Course</th><th>Credits</th><th>Grade</th><th>Enrolled</th><th>Actions</th></tr></thead>
+          <tbody id="enrollments-tbody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- EDIT STUDENT MODAL -->
+<div class="modal-overlay" id="modal-student">
+  <div class="modal">
+    <h3>Edit Student</h3>
+    <input type="hidden" id="edit-s-id" />
+    <div class="form-grid">
+      <div class="field"><label>Full Name</label><input id="edit-s-name"  /></div>
+      <div class="field"><label>Email</label>    <input id="edit-s-email" type="email" /></div>
+      <div class="field"><label>Age</label>      <input id="edit-s-age"   type="number" /></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-student')">Cancel</button>
+      <button class="btn btn-primary" onclick="updateStudent()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT COURSE MODAL -->
+<div class="modal-overlay" id="modal-course">
+  <div class="modal">
+    <h3>Edit Course</h3>
+    <input type="hidden" id="edit-c-id" />
+    <div class="form-grid">
+      <div class="field"><label>Title</label>      <input id="edit-c-title" /></div>
+      <div class="field"><label>Description</label><input id="edit-c-desc" /></div>
+      <div class="field"><label>Credits</label>    <input id="edit-c-credits" type="number" /></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-course')">Cancel</button>
+      <button class="btn btn-primary" onclick="updateCourse()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT GRADE MODAL -->
+<div class="modal-overlay" id="modal-enrollment">
+  <div class="modal">
+    <h3>Update Grade</h3>
+    <input type="hidden" id="edit-e-id" />
+    <div class="form-grid">
+      <div class="field"><label>Grade</label><input id="edit-e-grade" placeholder="A, B+, etc." maxlength="2" /></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-enrollment')">Cancel</button>
+      <button class="btn btn-primary" onclick="updateEnrollment()">Save Grade</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  // ============================================================
+  //  CONFIG
+  // ============================================================
+  const API = 'http://localhost:5000/api';
+
+  // ============================================================
+  //  UTILITIES
+  // ============================================================
+  function toast(msg, type = 'ok') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `show ${type}`;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.className = '', 3000);
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(`tab-${name}`).classList.add('active');
+    document.querySelectorAll('nav button').forEach(b => {
+      if (b.getAttribute('onclick').includes(name)) b.classList.add('active');
+    });
+    if (name === 'enrollments') { populateDropdowns(); loadEnrollments(); }
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  // Close modal when clicking outside
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) overlay.classList.remove('open');
+    });
+  });
+
+  // ============================================================
+  //  API HELPER
+  //  Wraps fetch() — handles JSON parsing and error responses
+  // ============================================================
+  async function apiFetch(path, options = {}) {
+    const res = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Server error');
+    return data;
+  }
+
+  // ============================================================
+  //  FORMAT DATE — turns ISO string into readable date
+  // ============================================================
+  function fmtDate(iso) {
+    return new Date(iso).toLocaleDateString('en-IN', {
+      day: '2-digit', month: 'short', year: 'numeric'
+    });
+  }
+
+  // ============================================================
+  //  STUDENTS
+  // ============================================================
+
+  async function loadStudents() {
+    try {
+      const students = await apiFetch('/students');
+      const tbody = document.getElementById('students-tbody');
+      if (!students.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">No students yet</td></tr>';
+        return;
+      }
+      tbody.innerHTML = students.map(s => `
+        <tr>
+          <td><span class="badge badge-grey">#${s.id}</span></td>
+          <td>${s.name}</td>
+          <td>${s.email}</td>
+          <td>${s.age}</td>
+          <td>${fmtDate(s.created_at)}</td>
+          <td>
+            <div class="actions">
+              <button class="btn btn-warning" onclick="openEditStudent(${s.id},'${s.name}','${s.email}',${s.age})">Edit</button>
+              <button class="btn btn-danger"  onclick="deleteStudent(${s.id})">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  // CREATE
+  async function createStudent() {
+    const name  = document.getElementById('s-name').value.trim();
+    const email = document.getElementById('s-email').value.trim();
+    const age   = parseInt(document.getElementById('s-age').value);
+    if (!name || !email || !age) return toast('Fill in all fields', 'err');
+    try {
+      await apiFetch('/students', { method: 'POST', body: JSON.stringify({ name, email, age }) });
+      toast('Student added ✓');
+      ['s-name','s-email','s-age'].forEach(id => document.getElementById(id).value = '');
+      loadStudents();
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  // Open edit modal and pre-fill values
+  function openEditStudent(id, name, email, age) {
+    document.getElementById('edit-s-id').value    = id;
+    document.getElementById('edit-s-name').value  = name;
+    document.getElementById('edit-s-email').value = email;
+    document.getElementById('edit-s-age').value   = age;
+    openModal('modal-student');
+  }
+
+  // UPDATE — reads from the modal fields
+  async function updateStudent() {
+    const id    = document.getElementById('edit-s-id').value;
+    const name  = document.getElementById('edit-s-name').value.trim();
+    const email = document.getElementById('edit-s-email').value.trim();
+    const age   = parseInt(document.getElementById('edit-s-age').value);
+    if (!name || !email || !age) return toast('Fill in all fields', 'err');
+    try {
+      await apiFetch(`/students/${id}`, { method: 'PUT', body: JSON.stringify({ name, email, age }) });
+      toast('Student updated ✓');
+      closeModal('modal-student');
+      loadStudents();
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  // DELETE
+  async function deleteStudent(id) {
+    if (!confirm('Delete this student and all their enrollments?')) return;
+    try {
+      await apiFetch(`/students/${id}`, { method: 'DELETE' });
+      toast('Student deleted');
+      loadStudents();
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  // ============================================================
+  //  COURSES
+  // ============================================================
+
+  async function loadCourses() {
+    try {
+      const courses = await apiFetch('/courses');
+      const tbody = document.getElementById('courses-tbody');
+      if (!courses.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">No courses yet</td></tr>';
+        return;
+      }
+      tbody.innerHTML = courses.map(c => `
+        <tr>
+          <td><span class="badge badge-grey">#${c.id}</span></td>
+          <td>${c.title}</td>
+          <td>${c.description || '—'}</td>
+          <td><span class="badge badge-blue">${c.credits} cr</span></td>
+          <td>
+            <div class="actions">
+              <button class="btn btn-warning" onclick="openEditCourse(${c.id},'${c.title.replace(/'/g,"\\'")}','${(c.description||'').replace(/'/g,"\\'")}',${c.credits})">Edit</button>
+              <button class="btn btn-danger"  onclick="deleteCourse(${c.id})">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  async function createCourse() {
+    const title   = document.getElementById('c-title').value.trim();
+    const description = document.getElementById('c-desc').value.trim();
+    const credits = parseInt(document.getElementById('c-credits').value) || 3;
+    if (!title) return toast('Title is required', 'err');
+    try {
+      await apiFetch('/courses', { method: 'POST', body: JSON.stringify({ title, description, credits }) });
+      toast('Course added ✓');
+      ['c-title','c-desc','c-credits'].forEach(id => document.getElementById(id).value = '');
+      loadCourses();
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  function openEditCourse(id, title, description, credits) {
+    document.getElementById('edit-c-id').value      = id;
+    document.getElementById('edit-c-title').value   = title;
+    document.getElementById('edit-c-desc').value    = description;
+    document.getElementById('edit-c-credits').value = credits;
+    openModal('modal-course');
+  }
+
+  async function updateCourse() {
+    const id      = document.getElementById('edit-c-id').value;
+    const title   = document.getElementById('edit-c-title').value.trim();
+    const description = document.getElementById('edit-c-desc').value.trim();
+    const credits = parseInt(document.getElementById('edit-c-credits').value) || 3;
+    if (!title) return toast('Title is required', 'err');
+    try {
+      await apiFetch(`/courses/${id}`, { method: 'PUT', body: JSON.stringify({ title, description, credits }) });
+      toast('Course updated ✓');
+      closeModal('modal-course');
+      loadCourses();
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  async function deleteCourse(id) {
+    if (!confirm('Delete this course and all its enrollments?')) return;
+    try {
+      await apiFetch(`/courses/${id}`, { method: 'DELETE' });
+      toast('Course deleted');
+      loadCourses();
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  // ============================================================
+  //  ENROLLMENTS
+  // ============================================================
+
+  async function populateDropdowns() {
+    try {
+      const [students, courses] = await Promise.all([
+        apiFetch('/students'), apiFetch('/courses')
+      ]);
+      document.getElementById('e-student').innerHTML =
+        '<option value="">Select student…</option>' +
+        students.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      document.getElementById('e-course').innerHTML =
+        '<option value="">Select course…</option>' +
+        courses.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+    } catch (err) { toast('Could not load dropdowns', 'err'); }
+  }
+
+  async function loadEnrollments() {
+    try {
+      const list = await apiFetch('/enrollments');
+      const tbody = document.getElementById('enrollments-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">No enrollments yet</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(e => `
+        <tr>
+          <td>${e.student_name}</td>
+          <td>${e.course_title}</td>
+          <td><span class="badge badge-blue">${e.credits} cr</span></td>
+          <td>${e.grade ? `<span class="badge badge-green">${e.grade}</span>` : '<span class="badge badge-grey">—</span>'}</td>
+          <td>${fmtDate(e.enrolled_at)}</td>
+          <td>
+            <div class="actions">
+              <button class="btn btn-warning" onclick="openEditEnrollment(${e.id},'${e.grade||''}')">Grade</button>
+              <button class="btn btn-danger"  onclick="deleteEnrollment(${e.id})">Remove</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  async function createEnrollment() {
+    const student_id = document.getElementById('e-student').value;
+    const course_id  = document.getElementById('e-course').value;
+    const grade      = document.getElementById('e-grade').value.trim() || null;
+    if (!student_id || !course_id) return toast('Select student and course', 'err');
+    try {
+      await apiFetch('/enrollments', { method: 'POST', body: JSON.stringify({ student_id, course_id, grade }) });
+      toast('Enrolled ✓');
+      document.getElementById('e-grade').value = '';
+      loadEnrollments();
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  function openEditEnrollment(id, grade) {
+    document.getElementById('edit-e-id').value    = id;
+    document.getElementById('edit-e-grade').value = grade;
+    openModal('modal-enrollment');
+  }
+
+  async function updateEnrollment() {
+    const id    = document.getElementById('edit-e-id').value;
+    const grade = document.getElementById('edit-e-grade').value.trim();
+    try {
+      await apiFetch(`/enrollments/${id}`, { method: 'PUT', body: JSON.stringify({ grade }) });
+      toast('Grade updated ✓');
+      closeModal('modal-enrollment');
+      loadEnrollments();
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  async function deleteEnrollment(id) {
+    if (!confirm('Remove this enrollment?')) return;
+    try {
+      await apiFetch(`/enrollments/${id}`, { method: 'DELETE' });
+      toast('Enrollment removed');
+      loadEnrollments();
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  // ============================================================
+  //  CHECK SERVER STATUS
+  // ============================================================
+  async function checkStatus() {
+    const el = document.getElementById('db-status');
+    try {
+      await apiFetch('/students');
+      el.textContent = '● Connected';
+      el.style.color = 'var(--accent2)';
+    } catch {
+      el.textContent = '● Server offline';
+      el.style.color = 'var(--danger)';
+    }
+  }
+
+  // ============================================================
+  //  INIT — runs when page loads
+  // ============================================================
+  checkStatus();
+  loadStudents();
+  loadCourses();
+</script>
+</body>
+</html>
